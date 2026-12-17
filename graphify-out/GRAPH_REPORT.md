@@ -1,16 +1,16 @@
 # Graph Report - WeCalendar  (2026-12-17)
 
 ## Corpus Check
-- 147 files · ~136,593 words
+- 154 files · ~145,240 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1299 nodes · 2205 edges · 98 communities (85 shown, 13 thin omitted)
+- 1351 nodes · 2322 edges · 105 communities (92 shown, 13 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 12 edges (avg confidence: 0.58)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d81ede2b`
+- Built from commit: `ca6331e9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,7 @@
 - WeCalendar — Full Project Context
 - dependencies
 - calendarSync.ts
-- TimeGrid.tsx
+- lists.ts
 - Expo Animation Recipes
 - devDependencies
 - Animation Recipes
@@ -33,18 +33,21 @@
 - Write Swift
 - Apple Design
 - Workflow
+- NotesApp.tsx
 - Glossary
-- tags.ts
+- TimeGrid.tsx
 - 20261107013000_notifications_and_nudges.sql
 - eventPicker.ts
 - Finding Animation Opportunities
+- Sidebar.tsx
 - NoteToolbar.tsx
 - WeCalendar — project context
 - 20260830120000_notes.sql
 - Working With Sonner
+- Collaborative Lists UI — Design Spec
 - 20260818000000_tags.sql
 - The list
-- Navbar.tsx
+- notifications.ts
 - events.ts
 - Design Engineering
 - 5. Detailed Design
@@ -66,12 +69,13 @@
 - Debugging Animations
 - 20260831120000_notes_updated_at_content_only.sql
 - Phase 2: Event RSVPs & `showDeclinedEvents` — Design Spec
+- notes.test.ts
 - 20260806130000_fix_profile_signup_trigger.sql
 - eslint.config.mjs
 - next.config.ts
 - postcss.config.mjs
 - calendarPrefs.ts
-- notifications.ts
+- NotesFolderDialog.tsx
 - public.events
 - public.events
 - public.events
@@ -94,16 +98,19 @@
 - public.notes
 - public.events
 - public.notes
+- NoteEditor.tsx
 - profile/page.tsx
 - EventViewerPanel.tsx
-- ProfilePage
+- Review Focus
+- ConflictToast.tsx
+- database.ts
 - LoginForm.tsx
 - fetch/route.ts
 - AppShell.tsx
 - scheduling.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `AppShell()` - 30 edges
+1. `AppShell()` - 35 edges
 2. `ProfilePage()` - 22 edges
 3. `CalendarEvent` - 21 edges
 4. `startOfDay()` - 20 edges
@@ -117,23 +124,23 @@
 ## Surprising Connections (you probably didn't know these)
 - `matchWorkspacePlaces()` --indirect_call--> `place()`  [INFERRED]
   src/lib/places.ts → src/lib/places.test.ts
+- `createPinnedSsrfLookup()` --calls--> `selectPinnedLookupAddresses()`  [EXTRACTED]
+  src/app/api/calendar-sync/fetch/route.ts → src/lib/calendarSync.ts
+- `POST()` --calls--> `validateExternalIcsUrl()`  [EXTRACTED]
+  src/app/api/calendar-sync/fetch/route.ts → src/lib/calendarSync.ts
 - `GET()` --indirect_call--> `labelNominatimHit()`  [INFERRED]
   src/app/api/places/search/route.ts → src/lib/places.ts
 - `GET()` --calls--> `createClient()`  [EXTRACTED]
   src/app/auth/callback/route.ts → src/lib/supabase/server.ts
-- `CalendarSettingsSection()` --calls--> `useCalendarPrefs()`  [EXTRACTED]
-  src/app/profile/page.tsx → src/lib/calendarPrefs.ts
-- `ProfilePage()` --calls--> `isPasswordValid()`  [EXTRACTED]
-  src/app/profile/page.tsx → src/lib/auth.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (98 total, 13 thin omitted)
+## Communities (105 total, 13 thin omitted)
 
 ### Community 0 - "calendar.ts"
-Cohesion: 0.17
-Nodes (27): DayPicker(), MiniCalendar(), MiniCalendarProps, Sidebar(), MiniMonth(), YearView(), YearViewProps, addDays() (+19 more)
+Cohesion: 0.23
+Nodes (22): MiniCalendar(), MiniCalendarProps, MiniMonth(), YearViewProps, addDays(), addMonths(), addYears(), DAY_HOURS (+14 more)
 
 ### Community 1 - "WeCalendar — Full Project Context"
 Cohesion: 0.04
@@ -144,12 +151,12 @@ Cohesion: 0.04
 Nodes (47): framer-motion, next, dependencies, framer-motion, html2canvas-pro, leaflet, next, react (+39 more)
 
 ### Community 3 - "calendarSync.ts"
-Cohesion: 0.13
-Nodes (26): RFC-5545, CalendarSync, CalendarSyncProvider, clearLocalCalendarSyncs(), detectCalendarProvider(), deterministicUid(), escapeIcsText(), extractIcsCalendarName() (+18 more)
+Cohesion: 0.15
+Nodes (25): RFC-5545, CalendarSync, clearLocalCalendarSyncs(), detectCalendarProvider(), deterministicUid(), escapeIcsText(), extractIcsCalendarName(), extractTzidFromPropKey() (+17 more)
 
-### Community 4 - "TimeGrid.tsx"
-Cohesion: 0.30
-Nodes (10): dayAsCalendarDay(), HOUR_HEIGHT_PX, TimeGrid(), TimeGridProps, formatHourLabel(), getMinutesSinceMidnight(), daySegmentMinutes(), eventPosition() (+2 more)
+### Community 4 - "lists.ts"
+Cohesion: 0.20
+Nodes (20): ListCard(), ListCardProps, ListsApp(), ListsAppProps, computeReorderedItems(), filterLists(), groupItemsByListId(), hasMatchingCompletedItem() (+12 more)
 
 ### Community 5 - "Expo Animation Recipes"
 Cohesion: 0.06
@@ -176,8 +183,8 @@ Cohesion: 0.08
 Nodes (23): Apply migrations, Option A — Supabase CLI (recommended), Option B — Supabase Dashboard, RPCs (use these from the app), Security, Tables, TypeScript types, WeCalendar schema (+15 more)
 
 ### Community 11 - "CreateEventModal.tsx"
-Cohesion: 0.18
-Nodes (14): CreateEventModal(), CreateEventModalContent(), CreateEventModalProps, DayPickerProps, EventDraft, RSVP_OPTIONS, toDateInput(), toTimeInput() (+6 more)
+Cohesion: 0.17
+Nodes (17): CreateEventModal(), CreateEventModalContent(), CreateEventModalProps, DayPicker(), DayPickerProps, EventDraft, RSVP_OPTIONS, toDateInput() (+9 more)
 
 ### Community 12 - "Animation Audit Playbook"
 Cohesion: 0.09
@@ -203,13 +210,17 @@ Nodes (20): 10. Gesture design details (the "feel" checklist), 11. Frame-level s
 Cohesion: 0.10
 Nodes (18): Behavior contract, Markup, Reference wiring, Rules, Styles, The Picker, Hard Rules, Invocation Variants (+10 more)
 
+### Community 18 - "NotesApp.tsx"
+Cohesion: 0.20
+Nodes (12): NoteEditor(), NoteDraftContext, NotesApp(), NotesAppProps, NotesDialog(), NotesDialogProps, NotesLinkEventDialog(), canMoveNoteToFolder() (+4 more)
+
 ### Community 19 - "Glossary"
 Cohesion: 0.11
 Nodes (17): Animation Vocabulary, Easing — how speed changes over an animation, Entrances & Exits — how elements appear and disappear, Examples, Feedback & Interaction — responding to the user's actions, Glossary, Instructions, Looping & Ambient Motion — animations that run on their own (+9 more)
 
-### Community 20 - "tags.ts"
-Cohesion: 0.16
-Nodes (15): Calendar(), CalendarProps, DayView(), DayViewProps, EventRow(), WeekView(), WeekViewProps, colorForEvent() (+7 more)
+### Community 20 - "TimeGrid.tsx"
+Cohesion: 0.12
+Nodes (24): CalendarProps, DayView(), DayViewProps, EventRow(), dayAsCalendarDay(), HOUR_HEIGHT_PX, TimeGrid(), TimeGridProps (+16 more)
 
 ### Community 21 - "20261107013000_notifications_and_nudges.sql"
 Cohesion: 0.11
@@ -222,6 +233,10 @@ Nodes (13): NoteMetaBar(), NotesLinkEventDialogContent(), NotesLinkEventDialogPr
 ### Community 23 - "Finding Animation Opportunities"
 Cohesion: 0.12
 Nodes (15): 1. Frequency — how often will a user see this?, 2. Purpose — why does this animate?, 3. Speed — can it stay inside budget?, 4. Function — does motion help or hinder here?, Finding Animation Opportunities, Hard Rules, Operating Posture, Part 1 — Opportunities table (+7 more)
+
+### Community 24 - "Sidebar.tsx"
+Cohesion: 0.17
+Nodes (11): dropTargetStyle(), FolderDialogState, FolderRow(), Group, isFilterActive(), NotesSidebarContent(), SidebarProps, NOTE_DRAG_IDS_MIME (+3 more)
 
 ### Community 25 - "NoteToolbar.tsx"
 Cohesion: 0.13
@@ -239,6 +254,10 @@ Nodes (14): public.validate_note_event_group, note_folders_set_updated_at, notes
 Cohesion: 0.17
 Nodes (10): Functions, Sonner API Reference, `toast()` options, `<Toaster />`, Picking the right call, Recipes, Setup, Styling — the escalation ladder (+2 more)
 
+### Community 29 - "Collaborative Lists UI — Design Spec"
+Cohesion: 0.14
+Nodes (13): 1. Intent & Why, 2. Goals, Non-Goals & Anti-Goals, 3. Constraints, 4. Approaches Considered, 5.1 Pure Domain Module (`src/lib/lists.ts` + `src/lib/lists.test.ts`), 5.2 Navigation & Notifications Integration, 5.3 Multi-Card Board UI (`src/components/Lists/ListsApp.tsx`, `ListCard.tsx`, `index.ts`), 5. Detailed Design (+5 more)
+
 ### Community 30 - "20260818000000_tags.sql"
 Cohesion: 0.25
 Nodes (10): public.event_tags, public.is_event_group_member(), public.is_tag_group_member(), public.tags, public.events, public.group_members, public.groups, public.profiles (+2 more)
@@ -247,13 +266,13 @@ Nodes (10): public.event_tags, public.is_event_group_member(), public.is_tag_gro
 Cohesion: 0.20
 Nodes (9): Charts, Common mismatches to catch, How to use this, Interaction & performance, Motion & visuals, Picking The Right Library, State & styling, The list (+1 more)
 
-### Community 32 - "Navbar.tsx"
-Cohesion: 0.14
-Nodes (10): APPLE_ACCENTS, loadRecentColors(), MODES, Navbar(), NavbarProps, PRESET_COLORS, ProfileMenu(), SCREENS (+2 more)
+### Community 32 - "notifications.ts"
+Cohesion: 0.11
+Nodes (21): APPLE_ACCENTS, loadRecentColors(), MODES, NavbarProps, NotificationBell(), PRESET_COLORS, ProfileMenu(), SCREENS (+13 more)
 
 ### Community 33 - "events.ts"
 Cohesion: 0.16
-Nodes (26): barEdges(), barRadius(), CalendarCell(), CalendarCellProps, conflictBarShadow(), conflictOutline(), CalendarGrid(), CalendarGridProps (+18 more)
+Nodes (25): barEdges(), barRadius(), CalendarCell(), CalendarCellProps, conflictBarShadow(), conflictOutline(), CalendarGrid(), CalendarGridProps (+17 more)
 
 ### Community 34 - "Design Engineering"
 Cohesion: 0.22
@@ -297,7 +316,7 @@ Nodes (6): Damping at boundaries, Friction instead of hard stops, Gesture and Dr
 
 ### Community 44 - "rsvps.ts"
 Cohesion: 0.33
-Nodes (8): EventRsvp, filterConflictCandidateEvents(), filterVisibleEvents(), isRsvpStatus(), rsvpMapForUser(), RsvpMemberSummary, STATUS_ORDER, summarizeEventRsvps()
+Nodes (7): EventRsvp, isRsvpStatus(), rsvpMapForUser(), RsvpMemberSummary, RsvpStatus, STATUS_ORDER, summarizeEventRsvps()
 
 ### Community 45 - "updateSession"
 Cohesion: 0.53
@@ -331,13 +350,17 @@ Nodes (4): Debugging Animations, Frame-by-frame inspection, Slow motion testing,
 Cohesion: 0.12
 Nodes (16): 1. Intent & Why, 2. Goals, Non-Goals & Anti-Goals, 3. Constraints, 4. Approaches Considered, 5.1 Database Migration (`supabase/migrations/20261105230000_event_rsvps.sql`), 5.2 TypeScript Types & Pure Domain Helpers (`src/types/database.ts`, `src/lib/rsvps.ts`, `src/lib/events.ts`), 5.3 App State, Realtime & Export (`src/components/AppShell/AppShell.tsx`, `src/lib/accountExport.ts`), 5.4 Modal UI & Dimmed Declined Rendering (+8 more)
 
+### Community 54 - "notes.test.ts"
+Cohesion: 0.21
+Nodes (10): NotesMoveToFolderDialog(), NotesMoveToFolderDialogProps, bulkMoveFolderOptions(), filterNoOpNotePatch(), foldersForNote(), Note, noteContentsEqual(), NoteFolder (+2 more)
+
 ### Community 61 - "calendarPrefs.ts"
 Cohesion: 0.20
 Nodes (15): CalendarSettingsSection(), CalendarMode, ALLOWED_VIEWS, CalendarPrefs, DEFAULTS, getPrefsSnapshot(), getServerPrefsSnapshot(), KEYS (+7 more)
 
-### Community 62 - "notifications.ts"
+### Community 62 - "NotesFolderDialog.tsx"
 Cohesion: 0.24
-Nodes (13): NotificationBell(), AppNotification, consumePendingOpenTarget(), countUnreadNotifications(), DEFAULT_NOTIFICATION_PREFS, formatNotificationRelativeTime(), normalizeNotificationPrefs(), NotificationNavigationTarget (+5 more)
+Nodes (9): FolderColorIcon(), NotesFolderDialog(), NotesFolderDialogForm(), NotesFolderDialogFormProps, NotesFolderDialogProps, DEFAULT_FOLDER_COLOR, FOLDER_COLOR_PALETTE, FolderColor (+1 more)
 
 ### Community 75 - "20261105230000_event_rsvps.sql"
 Cohesion: 0.17
@@ -348,8 +371,8 @@ Cohesion: 0.18
 Nodes (10): Core UX & Account Settings Implementation Plan, Global Constraints, Review Focus, Task 1: Password Validation Helper & Reactive Calendar Preferences, Task 2: Monday-First Calendar Math & Multi-Day Span / TimeGrid Helpers, Task 3: Multi-Day Event Draft Expansion, Validation & `CreateEventModal`, Task 4: Thread `weekStartsOnMonday`, `TimeGrid` Clipping & Interactive `MiniCalendar`, Task 5: Account & Group Lifecycle SQL Migration, Database Types & Data Export Helper (+2 more)
 
 ### Community 77 - "notes.ts"
-Cohesion: 0.06
-Nodes (71): NoteEditor(), NoteEditorProps, Commands, CustomBullet, LineHeight, @tiptap/core, NoteDraftContext, NotesApp() (+63 more)
+Cohesion: 0.20
+Nodes (20): Badge(), NotesListPanel(), NotesListPanelProps, BulkMoveFolderResult, filterLabel(), folderBadgeStyle(), folderForNote(), folderNameForNote() (+12 more)
 
 ### Community 78 - "20261108210000_calendar_sync.sql"
 Cohesion: 0.18
@@ -395,53 +418,65 @@ Nodes (5): places_set_updated_at, public.places, public.groups, public.profiles,
 Cohesion: 0.50
 Nodes (3): public.leave_all_groups(), public.leave_group(), public.group_members
 
+### Community 95 - "NoteEditor.tsx"
+Cohesion: 0.28
+Nodes (7): NoteEditorProps, Commands, CustomBullet, LineHeight, @tiptap/core, EMPTY_TIPTAP_DOC, Json
+
 ### Community 96 - "profile/page.tsx"
 Cohesion: 0.14
-Nodes (7): CALENDAR_VIEWS, Group, Group, SharedWorkspace(), SharedWorkspaceProps, NotificationCategory, NotificationPrefs
+Nodes (14): CALENDAR_VIEWS, Group, ProfilePage(), AccountExportBundle, fetchAccountExportBundle(), formatExportFilename(), isMissingRelationError(), serializeAccountExport() (+6 more)
 
 ### Community 97 - "EventViewerPanel.tsx"
 Cohesion: 0.18
 Nodes (11): EventCreatorBadge(), getEventCreatorColor(), EventTagStripes(), EventTagStripesProps, BUCKET_META, BUCKET_ORDER, bucketEvents(), EventViewerPanel() (+3 more)
 
-### Community 100 - "ProfilePage"
-Cohesion: 0.26
-Nodes (10): ProfilePage(), AccountExportBundle, fetchAccountExportBundle(), formatExportFilename(), isMissingRelationError(), serializeAccountExport(), triggerJsonDownload(), Database (+2 more)
+### Community 98 - "Review Focus"
+Cohesion: 0.29
+Nodes (6): Collaborative Lists UI Implementation Plan, Global Constraints, Review Focus, Task 1: Pure Lists Domain Helpers & Notification Routing (TDD), Task 2: Multi-Card Board Components (`ListsApp` & `ListCard`), Task 3: Wire `Navbar` & `AppShell` (State, Optimistic CRUD, Realtime & Notification Deep-Links)
+
+### Community 99 - "ConflictToast.tsx"
+Cohesion: 0.50
+Nodes (3): ConflictToast(), ConflictToastItem, ConflictToastProps
+
+### Community 100 - "database.ts"
+Cohesion: 0.24
+Nodes (7): Group, SharedWorkspace(), SharedWorkspaceProps, Database, Tables, TablesInsert, TablesUpdate
 
 ### Community 101 - "LoginForm.tsx"
-Cohesion: 0.26
+Cohesion: 0.27
 Nodes (8): formatAuthError(), LoginForm(), Mode, getInitials(), isPasswordValid(), PasswordRules, validatePasswordRules(), createClient()
 
 ### Community 104 - "fetch/route.ts"
-Cohesion: 0.27
-Nodes (10): createPinnedSsrfLookup(), fetchSingleHopPinned(), HopResult, POST(), REDIRECT_STATUS_CODES, GET(), isPrivateOrReservedIp(), selectPinnedLookupAddresses() (+2 more)
+Cohesion: 0.33
+Nodes (7): createPinnedSsrfLookup(), fetchSingleHopPinned(), HopResult, POST(), REDIRECT_STATUS_CODES, GET(), createClient()
 
 ### Community 105 - "AppShell.tsx"
-Cohesion: 0.18
-Nodes (10): AppShell(), emptySubscribe(), EventCreator, Group, ConflictToast(), ConflictToastItem, ConflictToastProps, executeSeriesReconciliation() (+2 more)
+Cohesion: 0.13
+Nodes (20): AppShell(), emptySubscribe(), EventCreator, Group, Calendar(), Navbar(), Sidebar(), executeSeriesReconciliation() (+12 more)
 
 ### Community 107 - "scheduling.ts"
 Cohesion: 0.38
 Nodes (7): conflictFingerprint(), ConflictGroup, conflictingEventGroups(), conflictingEventIds(), draftOverlapsExisting(), rangesOverlap(), SCHEDULING_CONFLICT_MESSAGE
 
 ## Knowledge Gaps
-- **538 isolated node(s):** `eslintConfig`, `nextConfig`, `name`, `version`, `private` (+533 more)
+- **553 isolated node(s):** `eslintConfig`, `nextConfig`, `name`, `version`, `private` (+548 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Tables` connect `notifications.ts` to `profile/page.tsx`, `events.ts`, `calendarSync.ts`, `ProfilePage`, `places.ts`, `AppShell.tsx`, `rsvps.ts`, `notes.ts`, `tags.ts`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
-- **Why does `CalendarEvent` connect `EventViewerPanel.tsx` to `events.ts`, `TimeGrid.tsx`, `places.ts`, `AppShell.tsx`, `CreateEventModal.tsx`, `scheduling.ts`, `notes.ts`, `tags.ts`, `eventPicker.ts`?**
+- **Why does `Tables` connect `database.ts` to `profile/page.tsx`, `events.ts`, `notifications.ts`, `calendarSync.ts`, `lists.ts`, `places.ts`, `AppShell.tsx`, `rsvps.ts`, `notes.ts`, `TimeGrid.tsx`, `Sidebar.tsx`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `CalendarEvent` connect `EventViewerPanel.tsx` to `events.ts`, `places.ts`, `AppShell.tsx`, `CreateEventModal.tsx`, `scheduling.ts`, `NotesApp.tsx`, `TimeGrid.tsx`, `eventPicker.ts`?**
   _High betweenness centrality (0.005) - this node is a cross-community bridge._
-- **Why does `validateExternalIcsUrl()` connect `fetch/route.ts` to `profile/page.tsx`, `calendarSync.ts`, `ProfilePage`?**
+- **Why does `validateExternalIcsUrl()` connect `calendarSync.ts` to `fetch/route.ts`, `profile/page.tsx`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **What connects `eslintConfig`, `nextConfig`, `name` to the rest of the system?**
-  _538 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _553 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `WeCalendar — Full Project Context` be split into smaller, more focused modules?**
   _Cohesion score 0.0425531914893617 - nodes in this community are weakly interconnected._
 - **Should `dependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.0425531914893617 - nodes in this community are weakly interconnected._
-- **Should `calendarSync.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12962962962962962 - nodes in this community are weakly interconnected._
+- **Should `Expo Animation Recipes` be split into smaller, more focused modules?**
+  _Cohesion score 0.058823529411764705 - nodes in this community are weakly interconnected._

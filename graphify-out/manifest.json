@@ -45,8 +45,8 @@
     "semantic_hash": ""
   },
   "src/components/AppShell/AppShell.tsx": {
-    "mtime": 1794472416.282375,
-    "ast_hash": "f5fc553ee6a4a4112e154e0910a3a017",
+    "mtime": 1797547662.8644912,
+    "ast_hash": "f02ac46bcb49c0ca6f2383f2ebe7a761",
     "semantic_hash": ""
   },
   "src/components/AppShell/index.ts": {
@@ -115,8 +115,8 @@
     "semantic_hash": "07dc0df219132d9253247d928ba3cb8e"
   },
   "src/components/Navbar/Navbar.tsx": {
-    "mtime": 1794044283.1022286,
-    "ast_hash": "ef40f36ba5b607846ab95bc55729e588",
+    "mtime": 1797549483.2954116,
+    "ast_hash": "1bada67954327d16f115477688bb13e1",
     "semantic_hash": ""
   },
   "src/components/Navbar/index.ts": {
@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "src/lib/calendar.ts": {
-    "mtime": 1793858070.5464115,
-    "ast_hash": "8382de0529550e5dce202d2febc88758",
+    "mtime": 1797547142.2115674,
+    "ast_hash": "f9dfbf7f6bb917ce1781bdab7bb42d6d",
     "semantic_hash": ""
   },
   "src/lib/events.ts": {
@@ -305,8 +305,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797545008.8632324,
-    "ast_hash": "5ef7537c06ce05b5116eabe11c96b90a",
+    "mtime": 1797549483.4833636,
+    "ast_hash": "0bc2e671275704d995261a1916cebb30",
     "semantic_hash": ""
   },
   "UI_CONTEXT.md": {
@@ -315,8 +315,8 @@
     "semantic_hash": ""
   },
   "docs/CONTEXT.md": {
-    "mtime": 1797545008.9276261,
-    "ast_hash": "baedbd895f5f4ca3a0ca54cc525c5681",
+    "mtime": 1797549483.5204318,
+    "ast_hash": "a6a2b9692098373b3f4ad7781596fcce",
     "semantic_hash": ""
   },
   "docs/schema.md": {
@@ -656,13 +656,13 @@
     "semantic_hash": ""
   },
   "src/lib/notifications.test.ts": {
-    "mtime": 1794093690.4822547,
-    "ast_hash": "b14ed80f7fbb5f24613ddec6aba36bc1",
+    "mtime": 1797547113.999002,
+    "ast_hash": "0fb5a75c6d61951d2247f6d7ad1f7553",
     "semantic_hash": ""
   },
   "src/lib/notifications.ts": {
-    "mtime": 1794089948.59796,
-    "ast_hash": "59a113f41ee12bbd6a6298e7a53c8d3e",
+    "mtime": 1797547142.2379043,
+    "ast_hash": "bbab72b7215d1aae46a35e6170944cfb",
     "semantic_hash": ""
   },
   "src/lib/places.test.ts": {
@@ -763,6 +763,41 @@
   "src/app/api/places/search/route.ts": {
     "mtime": 1794473865.6850305,
     "ast_hash": "708f39c222b6c85cfec8f51c5ed22991",
+    "semantic_hash": ""
+  },
+  "src/components/Lists/ListCard.tsx": {
+    "mtime": 1797549483.3506804,
+    "ast_hash": "899dd141433404b9753c66c3fb8bc4a9",
+    "semantic_hash": ""
+  },
+  "src/components/Lists/ListsApp.tsx": {
+    "mtime": 1797549483.4132433,
+    "ast_hash": "b86f3b052451c35525feb219bd449b44",
+    "semantic_hash": ""
+  },
+  "src/components/Lists/index.ts": {
+    "mtime": 1797547233.0837724,
+    "ast_hash": "9c1c1e631dc339da7c3dda65641971b0",
+    "semantic_hash": ""
+  },
+  "src/lib/lists.test.ts": {
+    "mtime": 1797547595.3266246,
+    "ast_hash": "1e15395759fd075bd734d964b8b06b33",
+    "semantic_hash": ""
+  },
+  "src/lib/lists.ts": {
+    "mtime": 1797547595.2929342,
+    "ast_hash": "c08af4fdc2038ba9e4f025af720ec778",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-17-collaborative-lists-ui.md": {
+    "mtime": 1797546171.883469,
+    "ast_hash": "928a4eae394b09a2d43a673b445dc181",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-17-collaborative-lists-ui-design.md": {
+    "mtime": 1797545791.4007168,
+    "ast_hash": "7c8ad5f8ca466d807442f8747005dd2e",
     "semantic_hash": ""
   }
 }
