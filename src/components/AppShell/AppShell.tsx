@@ -132,6 +132,9 @@ export function AppShell() {
 
   const supabase = useMemo(() => createClient(), []);
   const selectedNoteIdRef = useRef<string | null>(null);
+  const noteDraftRevisionRef = useRef<Map<string, number>>(new Map());
+  const noteSavedRevisionRef = useRef<Map<string, number>>(new Map());
+  const inFlightNoteSavesRef = useRef<Map<string, number>>(new Map());
   const pendingOpenEventRef = useRef<PendingOpenTarget | null>(null);
   const pendingOpenNoteRef = useRef<PendingOpenTarget | null>(null);
   const activeGroupIdRef = useRef<string | null>(null);
@@ -424,8 +427,15 @@ export function AppShell() {
           setNotesSearchQuery("");
           setSelectedNoteId(pendingNote.id);
         }
+        const activeId = pendingNote?.id ?? selectedNoteIdRef.current;
+        const hasPendingLocalNoteEdit = Boolean(
+          activeId &&
+            ((inFlightNoteSavesRef.current.get(activeId) ?? 0) > 0 ||
+              (noteDraftRevisionRef.current.get(activeId) ?? 0) >
+                (noteSavedRevisionRef.current.get(activeId) ?? 0)),
+        );
         setNotes((prev) =>
-          mergeIncomingNotes(prev, incoming, pendingNote?.id ?? selectedNoteIdRef.current),
+          mergeIncomingNotes(prev, incoming, activeId, hasPendingLocalNoteEdit),
         );
       }
     },
@@ -588,6 +598,9 @@ export function AppShell() {
       setEventTags([]);
       setNoteFolders([]);
       setNotes([]);
+      noteDraftRevisionRef.current.clear();
+      noteSavedRevisionRef.current.clear();
+      inFlightNoteSavesRef.current.clear();
       setLists([]);
       setListItems([]);
       setListsLoading(false);
@@ -1643,6 +1656,10 @@ export function AppShell() {
     noteId: string,
     patch: { title?: string; content?: Json },
   ) {
+    noteDraftRevisionRef.current.set(
+      noteId,
+      (noteDraftRevisionRef.current.get(noteId) ?? 0) + 1,
+    );
     // Draft edits should not bump updated_at — only persisted saves reorder the list.
     applyNotePatchLocally(noteId, patch, false);
   }
@@ -1667,24 +1684,60 @@ export function AppShell() {
 
     if (!notes.some((note) => note.id === noteId)) return;
 
+    const savesDraftFields = patch.title !== undefined || patch.content !== undefined;
+    const revAtSaveStart = noteDraftRevisionRef.current.get(noteId) ?? 0;
+    if (savesDraftFields) {
+      inFlightNoteSavesRef.current.set(
+        noteId,
+        (inFlightNoteSavesRef.current.get(noteId) ?? 0) + 1,
+      );
+    }
+
+    let decrementedInFlight = false;
+    const finishInFlight = () => {
+      if (!savesDraftFields || decrementedInFlight) return;
+      decrementedInFlight = true;
+      const remaining = (inFlightNoteSavesRef.current.get(noteId) ?? 1) - 1;
+      if (remaining <= 0) {
+        inFlightNoteSavesRef.current.delete(noteId);
+      } else {
+        inFlightNoteSavesRef.current.set(noteId, remaining);
+      }
+    };
+
     // Apply draft fields immediately; updated_at comes from the DB after save.
     applyNotePatchLocally(noteId, patch, false);
 
-    const { data, error } = await supabase
-      .from("notes")
-      .update(patch)
-      .eq("id", noteId)
-      .select("updated_at")
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("notes")
+        .update(patch)
+        .eq("id", noteId)
+        .select("updated_at")
+        .single();
 
-    if (error) {
-      console.error("handleUpdateNote", error);
-      if (activeGroupId) await loadNotes(activeGroupId);
-      throw new Error(error.message);
-    }
+      if (error) {
+        console.error("handleUpdateNote", error);
+        finishInFlight();
+        if (savesDraftFields && (noteDraftRevisionRef.current.get(noteId) ?? 0) === revAtSaveStart) {
+          noteSavedRevisionRef.current.set(noteId, revAtSaveStart);
+        }
+        if (activeGroupId) await loadNotes(activeGroupId);
+        throw new Error(error.message);
+      }
 
-    if (data?.updated_at) {
-      applyNotePatchLocally(noteId, { updated_at: data.updated_at }, false);
+      if (data?.updated_at) {
+        applyNotePatchLocally(noteId, { updated_at: data.updated_at }, false);
+      }
+
+      if (savesDraftFields) {
+        noteSavedRevisionRef.current.set(
+          noteId,
+          Math.max(noteSavedRevisionRef.current.get(noteId) ?? 0, revAtSaveStart),
+        );
+      }
+    } finally {
+      finishInFlight();
     }
   }
 

@@ -387,4 +387,30 @@ describe("mergeIncomingNotes", () => {
       { ...newer, title: "typing", content: { type: "doc", content: [] } },
     ]);
   });
+
+  it("keeps local title and content while a local draft or save is in flight even if the server row is newer", () => {
+    const prev = [
+      baseNote({
+        id: "n1",
+        title: "Hello world",
+        content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "still typing" }] }] },
+        updated_at: "2026-12-17T22:46:00.000Z",
+      }),
+    ];
+    const echoedOlderSave = [
+      baseNote({
+        id: "n1",
+        title: "Hello",
+        content: { type: "doc", content: [] },
+        updated_at: "2026-12-17T22:47:00.000Z",
+      }),
+    ];
+    expect(mergeIncomingNotes(prev, echoedOlderSave, "n1", true)).toEqual([
+      {
+        ...echoedOlderSave[0],
+        title: "Hello world",
+        content: prev[0].content,
+      },
+    ]);
+  });
 });

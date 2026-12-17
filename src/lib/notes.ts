@@ -121,17 +121,20 @@ export function isEmptyNotePatch(
   return Object.keys(patch).length === 0;
 }
 
-/** Keep in-progress title/content on the open note unless the server row is newer. */
+/** Keep in-progress title/content on the open note unless the server row is newer (and no local edit/save is pending). */
 export function mergeIncomingNotes(
   prev: Note[],
   incoming: Note[],
   activeId: string | null,
+  preserveActiveDraft = false,
 ): Note[] {
   if (!activeId) return incoming;
   const local = prev.find((note) => note.id === activeId);
   const remote = incoming.find((note) => note.id === activeId);
   if (!local || !remote) return incoming;
-  if (Date.parse(remote.updated_at) > Date.parse(local.updated_at)) return incoming;
+  if (!preserveActiveDraft && Date.parse(remote.updated_at) > Date.parse(local.updated_at)) {
+    return incoming;
+  }
   return incoming.map((note) =>
     note.id === activeId
       ? { ...note, title: local.title, content: local.content }
