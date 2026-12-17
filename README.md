@@ -42,9 +42,12 @@ Open [http://localhost:3000](http://localhost:3000).
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start local development server |
-| `npm run build` | Production build |
+| `npm run build` | Production build (`next build --webpack`) |
 | `npm run start` | Run production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest unit tests |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run test:coverage` | Run Vitest with V8 coverage |
 
 ## Architecture
 
@@ -65,13 +68,17 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Full schema, RLS notes, and how to apply migrations: [docs/schema.md](docs/schema.md).
 
-### Apply database schema (Phase 2)
+### Apply database schema
 
-1. Open Supabase → **SQL Editor**
-2. Run `supabase/migrations/20260730120000_init_schema.sql`
-3. Confirm the six tables appear in **Table Editor**
+Apply all migrations under `supabase/migrations/` with the Supabase CLI:
 
-Or with the CLI: `npx supabase link` then `npx supabase db push`.
+```bash
+npx supabase login
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push
+```
+
+See [docs/schema.md](docs/schema.md) for the full table list, RPCs, and SQL Editor instructions.
 
 ### Authentication (account creation)
 
@@ -88,24 +95,29 @@ Protected routes redirect to `/login` when signed out.
 
 ```
 src/
-  app/                 # Next.js App Router pages
-  components/          # Calendar UI shell
-  lib/supabase/        # Browser, server, and middleware clients
-  types/database.ts    # Generated/hand-written DB types
-  middleware.ts        # Session refresh for Supabase auth
+  app/                 # Next.js App Router pages & API routes (/login, /profile, /api/*)
+  components/          # Calendar, Notes, Map, Notifications, Workspace & Sidebar UI
+  lib/                 # Domain helpers (calendar, events, rsvps, notes, places, notifications, calendarSync) & Supabase clients
+  types/database.ts    # Database TypeScript types
+  proxy.ts             # Session refresh & route protection for Supabase auth
 supabase/
-  migrations/          # Versioned SQL schema
+  migrations/          # Versioned SQL schema & RPC migrations
 docs/
-  schema.md            # Phase 2 schema guide
+  CONTEXT.md           # Current project status & notes
+  schema.md            # Schema, tables & RPC guide
+  superpowers/         # Design specs & implementation plans
 ```
 
 ## Main features
 
-- **Secure authentication & grouping** — Sign in and link accounts via invite links or codes to create shared workspaces
-- **Unified calendar canvas** — Aggregate all group members’ events; visualize conflicts and open time
-- **Real-time collaborative modules** — Checkboxes and text fields for grocery lists, to-dos, and wishlists that sync across clients
-- **Custom modules** — Add your own sections or lists beyond the defaults
-- **Subtle notifications** — Low-pressure sync updates and “nudges” to request availability or flag schedule changes without heavy interrupt
+- **Secure authentication & shared workspaces** — Sign in, manage profile/avatar/password, and create or join shared calendars via invite codes
+- **Unified calendar canvas** — Day, Week, Month, and Year views with multi-day spans, recurring series, color tags, conflict warnings, screenshots, and customizable week start / default view
+- **Event RSVPs** — Going / Maybe / Declined attendance tracking with live group tallies and optional declined-event hiding
+- **Shared & private notes** — Rich-text notes (Tiptap) with folders, colors, trash/restore, and event/place linking
+- **Shared Map** — Workspace pins (Favorites, Want to go, Events), live location marker, Esri place autocomplete & reverse geocoding, and place photos
+- **In-app notifications & nudges** — Realtime notification bell, persisted per-category notification preferences, and availability nudges
+- **External calendar sync** — Subscribe to `.ics` / `webcal://` feeds, import `.ics` files, export workspace `.ics`, and one-click unsync
+- **Collaborative lists (backend ready, UI planned)** — `lists` and `list_items` schema, RLS, realtime, and triggers exist; UI is not built yet
 
 ## Optional features
 

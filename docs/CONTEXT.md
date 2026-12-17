@@ -1,31 +1,20 @@
 # WeCalendar — project context
 
-Short status doc for teammates / future sessions. Last updated: Aug 2026.
-
-## What was worked on
-
-- Project README / outline (problem, scope, architecture, features)
-- Phase 1 scaffolding: Next.js + Supabase client setup, early README/docs
-- Phase 2: schema migrations, applying SQL in Supabase, fixing migration history (`schema_migrations`), bootstrap when `profiles` was missing
-- Env setup (`.env` URL + anon key); diagnosing signup `{}` / HTTP 500 (`Database error saving new user`)
-- Supabase Preview PR check failure (`profiles already exists`) — marked migration as applied
-- Calendar **day / week / year** views (prev/next/today mode-aware)
-- **Account creation / auth**: login & signup UI, session gating, profile load/save, sign out
-- **Shared calendar sync**: create workspace, invite code, join between two accounts, create event, realtime refresh
-- PR / merge conflict resolution on profile + AppShell (keep `dev` auth over `main` stubs)
-- This context doc (`docs/CONTEXT.md`)
+Short status doc for teammates and future sessions. Last updated: Dec 2026.
 
 ## What this app is
 
-Shared calendar + notes for small groups (couples, roommates, etc.). Users join a **shared workspace** via invite code and see the same events.
+Shared calendar, notes, and places map for small groups (couples, roommates, etc.). Users join a **shared workspace** via invite code and collaborate in real time.
 
 ## Stack
 
 | Layer | Choice |
 | --- | --- |
-| Frontend | Next.js (App Router) + TypeScript + Tailwind |
-| Auth / DB / realtime | Supabase |
-| Hosting | Vercel (planned) |
+| Frontend | Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4 |
+| Rich text / Map / Motion | Tiptap, Leaflet, Framer Motion |
+| Auth / DB / Realtime / Storage | Supabase (RLS, RPCs, Realtime, `avatars` bucket) |
+| Testing | Vitest (`npm test`) |
+| Hosting | Vercel |
 
 Env (local only, never commit):
 
@@ -34,72 +23,47 @@ Env (local only, never commit):
 
 ## What’s done
 
-### Phase 1 — Scaffold + calendar UI
-- Next.js app, Supabase client helpers, landing/login stubs (later replaced)
-- Full calendar shell: navbar, sidebar, month/day/week/year views
-- Tag filters + search UI (search filters event titles; tags not backed by DB yet)
-
-### Phase 2 — Schema
-- Tables: `profiles`, `groups`, `group_members`, `events`, `lists`, `list_items`
-- RLS + RPCs: `create_group()`, `join_group_by_invite()`
-- Profile auto-created on signup (trigger)
-- Docs: `docs/schema.md`
-- Migrations under `supabase/migrations/`
-- **Important:** If signup fails with `Database error saving new user` / missing `profiles`, run `supabase/migrations/20260806140000_bootstrap_schema.sql` in the SQL Editor
-
-### Phase 3 — Auth
-- `/login` — create account + sign in (email/password)
-- `/auth/callback` — email confirm exchange
-- Proxy protects routes; signed-out users → `/login`
-- Profile page loads/saves profile; sign out works
-- Navbar shows user initials
-
-### Shared sync (in progress / needs further testing)
-- Sidebar **Shared calendar**: create workspace, copy invite code, join by code
-- **Create Event** saves to active group
-- Events show on day / week / month
-- Realtime subscription refreshes events when the other member adds one
-- **First-come scheduling:** overlapping times in the same workspace are rejected at the DB (`events_no_overlapping_time`). First insert wins; second user gets a scheduling conflict error. Apply `supabase/migrations/20260807150000_events_no_overlap.sql` in the SQL Editor.
-- Commit note: further testing once activities are solid
-
-## How two accounts sync
-
-1. User A creates a workspace → copies invite code  
-2. User B joins with that code  
-3. Either user creates an event → both see it (same `group_id`)
-
-This is **not** Google/Outlook sync; it’s WeCalendar shared workspaces.
+- **Auth & account lifecycle:** `/login`, `/auth/callback`, `/profile` (avatar upload, password strength + re-auth verification, JSON data export, leave group / leave all groups, and safe self-delete preserving shared workspaces).
+- **Calendar & scheduling:** Day / Week / Month / Year views, interactive `MiniCalendar`, reactive calendar preferences (`defaultView`, `weekStartsOnMonday`, `hidePastConflicts`, `showDeclinedEvents`, `confirmDeleteOthers`, `creatorColorAccent`), multi-day spans, recurring event series, DB-backed color tags, overlap warnings, and calendar screenshots.
+- **Event RSVPs:** `event_rsvps` table + realtime sync, Going / Maybe / Declined controls, group tally, and dimmed/hidden declined rendering.
+- **Notes:** Rich-text notes (Tiptap) with folders, folder colors, soft-delete trash, and links to events and map places.
+- **Map:** Leaflet map with shared workspace pins, live "you are here" location tracking, Esri autocomplete & reverse geocoding, Wikipedia place photos on zoom/selection, and event/note linking.
+- **Notifications & nudges:** Realtime `notifications` bell inbox, persisted per-category notification preferences on `profiles`, DB triggers for events/invites/notes/lists, and availability nudges (`send_availability_nudge`).
+- **External calendar sync:** RFC 5545 `.ics` / `webcal://` feed subscription (SSRF-hardened DNS-pinned fetch route), `.ics` file import/export, and `unsync_my_calendars`.
 
 ## Key paths
 
 ```
-src/app/login/          Auth UI
-src/app/profile/        Profile + sign out
-src/app/auth/callback/  OAuth/email code exchange
-src/components/AppShell/          Main app state (user, groups, events)
-src/components/SharedWorkspace/   Create / join / invite
-src/components/CreateEventModal/  New shared event
-src/lib/supabase/       Browser, server, proxy clients
-src/types/database.ts   DB TypeScript types
-supabase/migrations/    SQL schema
-docs/schema.md          Schema apply guide
+src/app/login/               Auth UI
+src/app/profile/             Profile, preferences, notifications, .ics sync, danger zone
+src/app/auth/callback/       OAuth/email code exchange
+src/app/api/calendar-sync/   Authenticated SSRF-hardened .ics fetch route
+src/app/api/places/search/   Server-side Nominatim place search fallback
+src/components/AppShell/     Main app state (user, groups, events, rsvps, notes, places, notifications)
+src/components/Calendar/     Month, Week, Day, Year views & TimeGrid
+src/components/Notes/        Rich-text notes, folders & trash
+src/components/Map/          Leaflet map, search & place details
+src/components/Navbar/       Navigation, view controls, notifications bell & profile menu
+src/components/Sidebar/      MiniCalendar, workspace switcher & tag filters
+src/lib/                     Pure domain logic + unit tests + Supabase clients
+src/types/database.ts        DB TypeScript types
+supabase/migrations/         Versioned SQL schema & RPC migrations
+docs/schema.md               Schema & migration apply guide
+docs/superpowers/            Design specs & implementation plans
 ```
 
 ## Supabase Auth checklist (local)
 
-1. Authentication → Providers → Email enabled  
-2. For local testing: Confirm email **off** (optional but easier)  
+1. Authentication → Providers → Email enabled
+2. For local testing: Confirm email **off** (optional but easier)
 3. URL config: Site URL `http://localhost:3000`, redirect `http://localhost:3000/auth/callback`
 
-## Not done yet / next ideas
+## Remaining / next ideas
 
-- Lists modules (grocery / todo / wishlist) UI
-- Conflict detection beyond schema flag
-- Day/week/year polish + editing/deleting events
-- Nudges / notifications
-- Google/Outlook sync (optional)
-- Tag filters backed by real event categories
+- **Collaborative Lists UI** (grocery / to-do / wishlist) — `lists` and `list_items` tables, RLS, realtime, and notification triggers already exist; UI is not built yet.
+- **Hosted migration verification:** Ensure `20261107013000_notifications_and_nudges.sql`, `20261107210000_places_hardening.sql`, and `20261109160000_calendar_syncs_grants.sql` are pushed to hosted Supabase.
+- **Optional stretch:** `.ics` `RRULE`/`DURATION` expansion or private feeds, bi-directional Google/Outlook OAuth sync, media/image attachments, expense splitting.
 
 ## Branch note
 
-Primary work happens on `dev`. Prefer `git pull` before `git push` if remote moved (e.g. after a PR merge). For profile-page merge conflicts vs `main`, keep **`dev`** (auth-wired) over `main` stubs.
+Primary work happens on `dev`, merged to `main` via PR. Prefer `git pull` before `git push` if remote moved. Never edit an already-applied migration in `supabase/migrations/` — always add a new timestamped migration.
