@@ -8,6 +8,7 @@ import { ConflictToast } from "@/components/ConflictToast";
 import { CreateEventModal, type EventDraft } from "@/components/CreateEventModal";
 import { EventViewerPanel } from "@/components/EventViewerPanel";
 import { Navbar } from "@/components/Navbar";
+import { ListsApp } from "@/components/Lists";
 import { MapApp } from "@/components/Map/MapApp";
 import { NotesApp, type NoteDraftContext } from "@/components/Notes";
 import { PanelResizeHandle, usePanelWidth } from "@/components/PanelResizeHandle";
@@ -21,6 +22,16 @@ import {
   type CalendarMode,
   type ScreenView,
 } from "@/lib/calendar";
+import {
+  computeReorderedItems,
+  isOptimisticItemId,
+  mergeServerItemsWithPending,
+  nextSortOrder,
+  reconcileAddedItem,
+  type ListCategory,
+  type ListItem,
+  type SharedList,
+} from "@/lib/lists";
 import type { Note, NoteFolder, NotesFilter } from "@/lib/notes";
 import { EMPTY_TIPTAP_DOC, isEmptyNotePatch, normalizeFolderColor, canMoveNoteToFolder, filterNotesByTags } from "@/lib/notes";
 import {
@@ -93,6 +104,11 @@ export function AppShell() {
   const [eventTags, setEventTags] = useState<EventTag[]>([]);
   const [noteFolders, setNoteFolders] = useState<NoteFolder[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [lists, setLists] = useState<SharedList[]>([]);
+  const [listItems, setListItems] = useState<ListItem[]>([]);
+  const [listsLoading, setListsLoading] = useState(false);
+  const [listsError, setListsError] = useState<string | null>(null);
+  const [listsSearchQuery, setListsSearchQuery] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
   const [notesSearchQuery, setNotesSearchQuery] = useState("");
   const [notesFilter, setNotesFilter] = useState<NotesFilter>({ type: "all" });
@@ -118,11 +134,28 @@ export function AppShell() {
   const selectedNoteIdRef = useRef<string | null>(null);
   const pendingOpenEventRef = useRef<PendingOpenTarget | null>(null);
   const pendingOpenNoteRef = useRef<PendingOpenTarget | null>(null);
+  const activeGroupIdRef = useRef<string | null>(null);
+  const listsLoadSeqRef = useRef(0);
+  const loadedListsGroupIdRef = useRef<string | null>(null);
+  const listsRef = useRef<SharedList[]>([]);
+  const listItemsRef = useRef<ListItem[]>([]);
   const activeGroup = groups.find((g) => g.id === activeGroupId) ?? null;
 
   useEffect(() => {
     selectedNoteIdRef.current = selectedNoteId;
   }, [selectedNoteId]);
+
+  useEffect(() => {
+    activeGroupIdRef.current = activeGroupId;
+  }, [activeGroupId]);
+
+  useEffect(() => {
+    listsRef.current = lists;
+  }, [lists]);
+
+  useEffect(() => {
+    listItemsRef.current = listItems;
+  }, [listItems]);
 
   // ─── Data loaders ────────────────────────────────────────────────────────
 
@@ -453,6 +486,83 @@ export function AppShell() {
     [supabase],
   );
 
+  const loadLists = useCallback(
+    async (groupId: string | null, opts?: { silent?: boolean }) => {
+      const seq = ++listsLoadSeqRef.current;
+      const switchingGroup = loadedListsGroupIdRef.current !== groupId;
+
+      if (!groupId) {
+        loadedListsGroupIdRef.current = null;
+        setLists([]);
+        setListItems([]);
+        setListsLoading(false);
+        setListsError(null);
+        return;
+      }
+
+      if (switchingGroup) {
+        loadedListsGroupIdRef.current = groupId;
+        setLists([]);
+        setListItems([]);
+        setListsError(null);
+      }
+
+      if (!opts?.silent || switchingGroup) {
+        setListsLoading(true);
+      }
+
+      const { data: listsData, error: listsErr } = await supabase
+        .from("lists")
+        .select("*")
+        .eq("group_id", groupId)
+        .order("created_at", { ascending: true });
+
+      if (seq !== listsLoadSeqRef.current) return;
+
+      if (listsErr) {
+        console.warn("loadLists", listsErr);
+        setListsError(listsErr.message);
+        setListsLoading(false);
+        return;
+      }
+
+      const nextLists = listsData ?? [];
+      if (nextLists.length === 0) {
+        setLists([]);
+        setListItems([]);
+        setListsError(null);
+        setListsLoading(false);
+        return;
+      }
+
+      const listIds = nextLists.map((l) => l.id);
+      const { data: itemsData, error: itemsErr } = await supabase
+        .from("list_items")
+        .select("*")
+        .in("list_id", listIds)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (seq !== listsLoadSeqRef.current) return;
+
+      if (itemsErr) {
+        console.warn("loadListItems", itemsErr);
+        setLists(nextLists);
+        if (switchingGroup) setListItems([]);
+        setListsError(itemsErr.message);
+        setListsLoading(false);
+        return;
+      }
+
+      const validListIds = new Set(listIds);
+      setLists(nextLists);
+      setListItems((prev) => mergeServerItemsWithPending(itemsData ?? [], prev, validListIds));
+      setListsError(null);
+      setListsLoading(false);
+    },
+    [supabase],
+  );
+
   // ─── Auth effects ─────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -486,6 +596,12 @@ export function AppShell() {
       setEventTags([]);
       setNoteFolders([]);
       setNotes([]);
+      setLists([]);
+      setListItems([]);
+      setListsLoading(false);
+      setListsError(null);
+      loadedListsGroupIdRef.current = null;
+      listsLoadSeqRef.current += 1;
       setNotifications([]);
       setPlaces([]);
       pendingOpenEventRef.current = null;
@@ -544,6 +660,7 @@ export function AppShell() {
       window.localStorage.setItem(ACTIVE_GROUP_KEY, activeGroupId);
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setListsSearchQuery("");
     void loadEvents(activeGroupId);
     void loadTags(activeGroupId);
     void loadEventTags(activeGroupId);
@@ -551,6 +668,7 @@ export function AppShell() {
     void loadGroupProfiles(activeGroupId);
     void loadNotes(activeGroupId);
     void loadPlaces(activeGroupId);
+    void loadLists(activeGroupId);
   }, [
     activeGroupId,
     loadEvents,
@@ -560,12 +678,22 @@ export function AppShell() {
     loadGroupProfiles,
     loadNotes,
     loadPlaces,
+    loadLists,
   ]);
 
   // ─── Realtime subscriptions ───────────────────────────────────────────────
 
   useEffect(() => {
     if (!activeGroupId) return;
+
+    let listsRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleListsRefresh = () => {
+      if (listsRefreshTimer) clearTimeout(listsRefreshTimer);
+      listsRefreshTimer = setTimeout(() => {
+        listsRefreshTimer = null;
+        void loadLists(activeGroupId, { silent: true });
+      }, 180);
+    };
 
     const channel = supabase
       .channel(`group-data:${activeGroupId}`)
@@ -609,9 +737,49 @@ export function AppShell() {
         { event: "*", schema: "public", table: "places", filter: `group_id=eq.${activeGroupId}` },
         () => { void loadPlaces(activeGroupId); },
       )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "lists", filter: `group_id=eq.${activeGroupId}` },
+        scheduleListsRefresh,
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "lists", filter: `group_id=eq.${activeGroupId}` },
+        scheduleListsRefresh,
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "lists" },
+        (payload) => {
+          const deletedId = (payload.old as { id?: string } | null)?.id;
+          if (!deletedId || listsRef.current.some((l) => l.id === deletedId)) {
+            scheduleListsRefresh();
+          }
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "list_items" },
+        (payload) => {
+          if (payload.eventType === "DELETE") {
+            const deletedId = (payload.old as { id?: string } | null)?.id;
+            if (!deletedId || listItemsRef.current.some((i) => i.id === deletedId)) {
+              scheduleListsRefresh();
+            }
+            return;
+          }
+          const listId = (payload.new as { list_id?: string } | null)?.list_id;
+          if (!listId || listsRef.current.some((l) => l.id === listId)) {
+            scheduleListsRefresh();
+          }
+        },
+      )
       .subscribe();
 
-    return () => { void supabase.removeChannel(channel); };
+    return () => {
+      if (listsRefreshTimer) clearTimeout(listsRefreshTimer);
+      void supabase.removeChannel(channel);
+    };
   }, [
     activeGroupId,
     loadEvents,
@@ -621,6 +789,7 @@ export function AppShell() {
     loadGroupProfiles,
     loadNotes,
     loadPlaces,
+    loadLists,
     supabase,
   ]);
 
@@ -1068,6 +1237,16 @@ export function AppShell() {
       return;
     }
 
+    if (nav.screenView === "lists") {
+      closeEventModal();
+      setListsSearchQuery("");
+      setScreenView("lists");
+      if (!nav.switchToGroupId && activeGroupId) {
+        void loadLists(activeGroupId, { silent: true });
+      }
+      return;
+    }
+
     setScreenView("calendar");
     if (nav.eventId) {
       if (nav.deferEventOpenForGroupId) {
@@ -1148,6 +1327,243 @@ export function AppShell() {
     const { error } = await supabase.from("places").delete().eq("id", placeId);
     if (error) throw new Error(error.message);
     await loadPlaces(activeGroupId);
+  }
+
+  async function handleCreateList(name: string, category: ListCategory): Promise<boolean> {
+    const targetGroupId = activeGroupIdRef.current;
+    if (!user || !targetGroupId) {
+      setListsError("Join or create a shared workspace first.");
+      return false;
+    }
+    const trimmed = name.trim();
+    if (!trimmed) return false;
+    setListsError(null);
+
+    const { data, error } = await supabase
+      .from("lists")
+      .insert({
+        group_id: targetGroupId,
+        name: trimmed,
+        category,
+        created_by: user.id,
+      })
+      .select("*")
+      .single();
+
+    if (error) {
+      if (activeGroupIdRef.current === targetGroupId) {
+        setListsError(error.message);
+      }
+      return false;
+    }
+    if (data && activeGroupIdRef.current === targetGroupId) {
+      setLists((prev) => (prev.some((l) => l.id === data.id) ? prev : [...prev, data]));
+    }
+    return true;
+  }
+
+  async function handleUpdateList(
+    listId: string,
+    patch: { name?: string; category?: ListCategory },
+  ) {
+    const targetGroupId = activeGroupIdRef.current;
+    setListsError(null);
+    const cleanedPatch: { name?: string; category?: ListCategory } = {};
+    if (patch.name !== undefined) {
+      const trimmed = patch.name.trim();
+      if (!trimmed) return;
+      cleanedPatch.name = trimmed;
+    }
+    if (patch.category !== undefined) {
+      cleanedPatch.category = patch.category;
+    }
+    if (Object.keys(cleanedPatch).length === 0) return;
+
+    setLists((prev) =>
+      prev.map((l) => (l.id === listId ? { ...l, ...cleanedPatch } : l)),
+    );
+
+    const { error } = await supabase
+      .from("lists")
+      .update(cleanedPatch)
+      .eq("id", listId);
+
+    if (error && activeGroupIdRef.current === targetGroupId) {
+      setListsError(error.message);
+      void loadLists(targetGroupId, { silent: true });
+    }
+  }
+
+  async function handleDeleteList(listId: string) {
+    const targetGroupId = activeGroupIdRef.current;
+    setListsError(null);
+    setLists((prev) => prev.filter((l) => l.id !== listId));
+    setListItems((prev) => prev.filter((i) => i.list_id !== listId));
+
+    const { error } = await supabase.from("lists").delete().eq("id", listId);
+    if (error && activeGroupIdRef.current === targetGroupId) {
+      setListsError(error.message);
+      void loadLists(targetGroupId, { silent: true });
+    }
+  }
+
+  async function handleAddListItem(listId: string, content: string) {
+    const targetGroupId = activeGroupIdRef.current;
+    if (!user || !targetGroupId) {
+      setListsError("Please sign in again to add items.");
+      return;
+    }
+    const trimmed = content.trim();
+    if (!trimmed) return;
+    setListsError(null);
+
+    const existingForList = listItemsRef.current.filter((i) => i.list_id === listId);
+    const sortOrder = nextSortOrder(existingForList);
+    const nowIso = new Date().toISOString();
+    const tempId = `temp-${typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`}`;
+    const optimistic: ListItem = {
+      id: tempId,
+      list_id: listId,
+      content: trimmed,
+      is_checked: false,
+      sort_order: sortOrder,
+      created_by: user.id,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    // Update ref synchronously so rapid sequential Enter presses get distinct sort_order values
+    listItemsRef.current = [...listItemsRef.current, optimistic];
+    setListItems((prev) => [...prev, optimistic]);
+
+    const { data, error } = await supabase
+      .from("list_items")
+      .insert({
+        list_id: listId,
+        content: trimmed,
+        is_checked: false,
+        sort_order: sortOrder,
+        created_by: user.id,
+      })
+      .select("*")
+      .single();
+
+    if (activeGroupIdRef.current !== targetGroupId) return;
+
+    if (error) {
+      setListItems((prev) => prev.filter((i) => i.id !== tempId));
+      setListsError(error.message);
+      return;
+    }
+
+    if (data) {
+      setListItems((prev) => reconcileAddedItem(prev, tempId, data));
+    }
+  }
+
+  async function handleToggleListItem(itemId: string, isChecked: boolean) {
+    if (isOptimisticItemId(itemId)) return;
+    const targetGroupId = activeGroupIdRef.current;
+    setListsError(null);
+    setListItems((prev) =>
+      prev.map((i) => (i.id === itemId ? { ...i, is_checked: isChecked } : i)),
+    );
+
+    const { error } = await supabase
+      .from("list_items")
+      .update({ is_checked: isChecked })
+      .eq("id", itemId);
+
+    if (error && activeGroupIdRef.current === targetGroupId) {
+      setListsError(error.message);
+      void loadLists(targetGroupId, { silent: true });
+    }
+  }
+
+  async function handleUpdateListItemContent(itemId: string, content: string) {
+    if (isOptimisticItemId(itemId)) return;
+    const trimmed = content.trim();
+    if (!trimmed) return;
+    const targetGroupId = activeGroupIdRef.current;
+    setListsError(null);
+    setListItems((prev) =>
+      prev.map((i) => (i.id === itemId ? { ...i, content: trimmed } : i)),
+    );
+
+    const { error } = await supabase
+      .from("list_items")
+      .update({ content: trimmed })
+      .eq("id", itemId);
+
+    if (error && activeGroupIdRef.current === targetGroupId) {
+      setListsError(error.message);
+      void loadLists(targetGroupId, { silent: true });
+    }
+  }
+
+  async function handleReorderListItem(
+    listId: string,
+    itemId: string,
+    direction: "up" | "down",
+  ) {
+    if (isOptimisticItemId(itemId)) return;
+    const targetGroupId = activeGroupIdRef.current;
+    const persistedForList = listItemsRef.current.filter(
+      (i) => i.list_id === listId && !isOptimisticItemId(i.id),
+    );
+    const result = computeReorderedItems(persistedForList, itemId, direction);
+    if (!result || result.updates.length === 0) return;
+
+    setListsError(null);
+    const nextOrderById = new Map(result.updates.map((u) => [u.id, u.sort_order]));
+    setListItems((prev) =>
+      prev.map((i) => {
+        const nextOrder = nextOrderById.get(i.id);
+        return nextOrder !== undefined ? { ...i, sort_order: nextOrder } : i;
+      }),
+    );
+
+    const results = await Promise.all(
+      result.updates.map((u) =>
+        supabase.from("list_items").update({ sort_order: u.sort_order }).eq("id", u.id),
+      ),
+    );
+    const failed = results.find((r) => r.error);
+    if (failed?.error && activeGroupIdRef.current === targetGroupId) {
+      setListsError(failed.error.message);
+      void loadLists(targetGroupId, { silent: true });
+    }
+  }
+
+  async function handleDeleteListItem(itemId: string) {
+    if (isOptimisticItemId(itemId)) return;
+    const targetGroupId = activeGroupIdRef.current;
+    setListsError(null);
+    setListItems((prev) => prev.filter((i) => i.id !== itemId));
+
+    const { error } = await supabase.from("list_items").delete().eq("id", itemId);
+    if (error && activeGroupIdRef.current === targetGroupId) {
+      setListsError(error.message);
+      void loadLists(targetGroupId, { silent: true });
+    }
+  }
+
+  async function handleClearCompletedListItems(listId: string) {
+    const targetGroupId = activeGroupIdRef.current;
+    const completedIds = listItemsRef.current
+      .filter((i) => i.list_id === listId && i.is_checked && !isOptimisticItemId(i.id))
+      .map((i) => i.id);
+    if (completedIds.length === 0) return;
+
+    setListsError(null);
+    const idSet = new Set(completedIds);
+    setListItems((prev) => prev.filter((i) => !idSet.has(i.id)));
+
+    const { error } = await supabase.from("list_items").delete().in("id", completedIds);
+    if (error && activeGroupIdRef.current === targetGroupId) {
+      setListsError(error.message);
+      void loadLists(targetGroupId, { silent: true });
+    }
   }
 
   function openCreateModal(date?: Date, placeId?: string | null) {
@@ -1476,7 +1892,13 @@ export function AppShell() {
         calendarMode={calendarMode}
         screenView={screenView}
         sidebarOpen={sidebarOpen}
-        searchQuery={screenView === "notes" ? notesSearchQuery : searchQuery}
+        searchQuery={
+          screenView === "notes"
+            ? notesSearchQuery
+            : screenView === "lists"
+              ? listsSearchQuery
+              : searchQuery
+        }
         userInitials={userInitials}
         userAvatarUrl={userAvatarUrl}
         isDark={themeMode === "dark"}
@@ -1494,7 +1916,13 @@ export function AppShell() {
         onNext={() => setViewDate((d) => shiftViewDate(d, calendarMode, 1))}
         onCalendarModeChange={setCalendarMode}
         onScreenViewChange={setScreenView}
-        onSearchChange={screenView === "notes" ? setNotesSearchQuery : setSearchQuery}
+        onSearchChange={
+          screenView === "notes"
+            ? setNotesSearchQuery
+            : screenView === "lists"
+              ? setListsSearchQuery
+              : setSearchQuery
+        }
         onToggleTheme={toggleTheme}
         onSelectAccent={setAccentColor}
         eventViewerOpen={eventViewerOpen}
@@ -1610,6 +2038,30 @@ export function AppShell() {
             onDragOverTarget={setDragOverTarget}
             onOpenWorkspaceModal={openWorkspaceOnboarding}
             places={places}
+          />
+        ) : screenView === "lists" ? (
+          <ListsApp
+            key={activeGroupId ?? "none"}
+            groupId={activeGroupId}
+            currentUserId={user?.id ?? null}
+            confirmDeleteOthers={prefs.confirmDeleteOthers}
+            lists={lists}
+            items={listItems}
+            searchQuery={listsSearchQuery}
+            loading={listsLoading}
+            error={listsError}
+            onClearError={() => setListsError(null)}
+            onClearSearch={() => setListsSearchQuery("")}
+            onCreateList={handleCreateList}
+            onUpdateList={handleUpdateList}
+            onDeleteList={handleDeleteList}
+            onAddItem={handleAddListItem}
+            onToggleItem={handleToggleListItem}
+            onUpdateItemContent={handleUpdateListItemContent}
+            onReorderItem={handleReorderListItem}
+            onDeleteItem={handleDeleteListItem}
+            onClearCompleted={handleClearCompletedListItems}
+            onOpenWorkspaceModal={openWorkspaceOnboarding}
           />
         ) : screenView === "map" ? (
           <MapApp

@@ -117,7 +117,7 @@ docs/
 - **Shared Map** — Workspace pins (Favorites, Want to go, Events), live location marker, Esri place autocomplete & reverse geocoding, and place photos
 - **In-app notifications & nudges** — Realtime notification bell, persisted per-category notification preferences, and availability nudges
 - **External calendar sync** — Subscribe to `.ics` / `webcal://` feeds, import `.ics` files, export workspace `.ics`, and one-click unsync
-- **Collaborative lists (backend ready, UI planned)** — `lists` and `list_items` schema, RLS, realtime, and triggers exist; UI is not built yet
+- **Collaborative lists** — Side-by-side multi-card board for Grocery, To-do, Wishlist, and Custom lists with rapid inline item entry, checkoffs, reordering, search, and realtime sync
 
 ## Optional features
 

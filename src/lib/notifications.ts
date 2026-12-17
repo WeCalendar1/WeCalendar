@@ -120,7 +120,7 @@ export function unansweredMemberIdsForEvent(
 
 export type NotificationNavigationTarget = {
   switchToGroupId: string | null;
-  screenView: "calendar" | "notes";
+  screenView: "calendar" | "notes" | "lists";
   eventId: string | null;
   noteId: string | null;
   deferEventOpenForGroupId: string | null;
@@ -130,7 +130,9 @@ export type NotificationNavigationTarget = {
 };
 
 export function resolveNotificationNavigation(
-  notification: Pick<AppNotification, "group_id" | "event_id" | "note_id">,
+  notification: Pick<AppNotification, "group_id" | "event_id" | "note_id"> & {
+    category?: AppNotification["category"];
+  },
   context: {
     activeGroupId: string | null;
     memberGroupIds: readonly string[];
@@ -171,6 +173,19 @@ export function resolveNotificationNavigation(
       reloadEventsForGroupId: null,
       deferNoteOpenForGroupId,
       reloadNotesForGroupId,
+    };
+  }
+
+  if (notification.category === "lists" && !notification.event_id) {
+    return {
+      switchToGroupId,
+      screenView: "lists",
+      eventId: null,
+      noteId: null,
+      deferEventOpenForGroupId: null,
+      reloadEventsForGroupId: null,
+      deferNoteOpenForGroupId: null,
+      reloadNotesForGroupId: null,
     };
   }
 

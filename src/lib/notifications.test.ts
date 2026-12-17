@@ -255,4 +255,29 @@ describe("notifications domain helpers", () => {
       nextPending: null,
     });
   });
+
+  it("routes list activity notifications (without note_id) to the lists screen while keeping note notifications on notes", () => {
+    expect(
+      resolveNotificationNavigation(
+        { group_id: "g2", event_id: null, note_id: null, category: "lists" },
+        { activeGroupId: "g1", memberGroupIds: ["g1", "g2"] },
+      ),
+    ).toEqual({
+      switchToGroupId: "g2",
+      screenView: "lists",
+      eventId: null,
+      noteId: null,
+      deferEventOpenForGroupId: null,
+      reloadEventsForGroupId: null,
+      deferNoteOpenForGroupId: null,
+      reloadNotesForGroupId: null,
+    });
+
+    expect(
+      resolveNotificationNavigation(
+        { group_id: "g1", event_id: null, note_id: "note-7", category: "lists" },
+        { activeGroupId: "g1", memberGroupIds: ["g1"], loadedNoteIds: ["note-7"] },
+      )?.screenView,
+    ).toBe("notes");
+  });
 });

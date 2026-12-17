@@ -27,6 +27,7 @@ Env (local only, never commit):
 - **Calendar & scheduling:** Day / Week / Month / Year views, interactive `MiniCalendar`, reactive calendar preferences (`defaultView`, `weekStartsOnMonday`, `hidePastConflicts`, `showDeclinedEvents`, `confirmDeleteOthers`, `creatorColorAccent`), multi-day spans, recurring event series, DB-backed color tags, overlap warnings, and calendar screenshots.
 - **Event RSVPs:** `event_rsvps` table + realtime sync, Going / Maybe / Declined controls, group tally, and dimmed/hidden declined rendering.
 - **Notes:** Rich-text notes (Tiptap) with folders, folder colors, soft-delete trash, and links to events and map places.
+- **Collaborative lists:** Side-by-side multi-card board (`Lists` tab) for Grocery, To-do, Wishlist, and Custom lists with starter templates, rapid inline adding, inline editing, up/down reordering, collapsible completed items, realtime sync, and notification deep-links.
 - **Map:** Leaflet map with shared workspace pins, live "you are here" location tracking, Esri autocomplete & reverse geocoding, Wikipedia place photos on zoom/selection, and event/note linking.
 - **Notifications & nudges:** Realtime `notifications` bell inbox, persisted per-category notification preferences on `profiles`, DB triggers for events/invites/notes/lists, and availability nudges (`send_availability_nudge`).
 - **External calendar sync:** RFC 5545 `.ics` / `webcal://` feed subscription (SSRF-hardened DNS-pinned fetch route), `.ics` file import/export, and `unsync_my_calendars`.
@@ -42,6 +43,7 @@ src/app/api/places/search/   Server-side Nominatim place search fallback
 src/components/AppShell/     Main app state (user, groups, events, rsvps, notes, places, notifications)
 src/components/Calendar/     Month, Week, Day, Year views & TimeGrid
 src/components/Notes/        Rich-text notes, folders & trash
+src/components/Lists/        Side-by-side multi-card collaborative lists board
 src/components/Map/          Leaflet map, search & place details
 src/components/Navbar/       Navigation, view controls, notifications bell & profile menu
 src/components/Sidebar/      MiniCalendar, workspace switcher & tag filters
@@ -60,7 +62,6 @@ docs/superpowers/            Design specs & implementation plans
 
 ## Remaining / next ideas
 
-- **Collaborative Lists UI** (grocery / to-do / wishlist) — `lists` and `list_items` tables, RLS, realtime, and notification triggers already exist; UI is not built yet.
 - **Hosted migration verification:** Ensure `20261107013000_notifications_and_nudges.sql`, `20261107210000_places_hardening.sql`, and `20261109160000_calendar_syncs_grants.sql` are pushed to hosted Supabase.
 - **Optional stretch:** `.ics` `RRULE`/`DURATION` expansion or private feeds, bi-directional Google/Outlook OAuth sync, media/image attachments, expense splitting.
 

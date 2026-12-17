@@ -70,6 +70,16 @@ const SCREENS: { id: ScreenView; label: string; icon: ReactNode }[] = [
     ),
   },
   {
+    id: "lists",
+    label: "Lists",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 6h11M9 12h11M9 18h11" />
+        <path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17" />
+      </svg>
+    ),
+  },
+  {
     id: "map",
     label: "Map",
     icon: (
@@ -1060,7 +1070,7 @@ export function Navbar({
             className="truncate font-semibold"
             style={{ fontSize: "1.0625rem", letterSpacing: "-0.012em", color: "var(--foreground)" }}
           >
-            {screenView === "notes" ? "Notes" : "Map"}
+            {screenView === "notes" ? "Notes" : screenView === "lists" ? "Lists" : "Map"}
           </h1>
         )}
       </div>
@@ -1110,13 +1120,26 @@ export function Navbar({
           </svg>
           <input
             id="app-search"
+            name="app-search"
             type="search"
-            placeholder={screenView === "notes" ? "Search notes…" : "Search events…"}
+            placeholder={
+              screenView === "notes"
+                ? "Search notes…"
+                : screenView === "lists"
+                  ? "Search lists…"
+                  : "Search events…"
+            }
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="h-8 w-36 bg-transparent text-sm outline-none focus:outline-none focus:ring-0 lg:w-48"
+            className="h-8 w-36 bg-transparent text-sm outline-none focus:outline-none focus:ring-0 lg:w-48 [&::-webkit-search-cancel-button]:hidden"
             style={{ color: "var(--foreground)", letterSpacing: "-0.004em", outline: "none", boxShadow: "none" }}
-            aria-label={screenView === "notes" ? "Search notes" : "Search events"}
+            aria-label={
+              screenView === "notes"
+                ? "Search notes"
+                : screenView === "lists"
+                  ? "Search lists"
+                  : "Search events"
+            }
           />
           {searchQuery && (
             <button
