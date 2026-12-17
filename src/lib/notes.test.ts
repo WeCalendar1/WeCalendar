@@ -19,6 +19,7 @@ import {
   noteIdsForDrag,
   notePreviewText,
   noteTitle,
+  mergeIncomingNotes,
   readNoteDragIds,
   searchNotes,
   sortNotesForList,
@@ -349,5 +350,41 @@ describe("filterNotesByTags", () => {
     const result = filterNotesByTags(allNotes, ["tag-other"], eventTags);
     // Unlinked note still passes, but event-linked notes without the tag are excluded
     expect(result.map((n) => n.id)).toEqual(["n1"]);
+  });
+});
+
+describe("mergeIncomingNotes", () => {
+  const older = baseNote({
+    id: "n1",
+    title: "local draft",
+    updated_at: "2026-12-17T22:46:00.000Z",
+  });
+  const newer = baseNote({
+    id: "n1",
+    title: "from other user",
+    updated_at: "2026-12-17T22:47:00.000Z",
+  });
+
+  it("takes the refetch when no note is open", () => {
+    expect(mergeIncomingNotes([older], [newer], null)).toEqual([newer]);
+  });
+
+  it("takes a newer server row even if that note is open", () => {
+    expect(mergeIncomingNotes([older], [newer], "n1")).toEqual([newer]);
+  });
+
+  it("keeps local title and content when the open note is not older than the server", () => {
+    const incoming = [newer];
+    const prev = [
+      baseNote({
+        id: "n1",
+        title: "typing",
+        content: { type: "doc", content: [] },
+        updated_at: newer.updated_at,
+      }),
+    ];
+    expect(mergeIncomingNotes(prev, incoming, "n1")).toEqual([
+      { ...newer, title: "typing", content: { type: "doc", content: [] } },
+    ]);
   });
 });

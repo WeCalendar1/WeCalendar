@@ -22,7 +22,7 @@ import {
   type ScreenView,
 } from "@/lib/calendar";
 import type { Note, NoteFolder, NotesFilter } from "@/lib/notes";
-import { EMPTY_TIPTAP_DOC, isEmptyNotePatch, normalizeFolderColor, canMoveNoteToFolder, filterNotesByTags } from "@/lib/notes";
+import { EMPTY_TIPTAP_DOC, isEmptyNotePatch, mergeIncomingNotes, normalizeFolderColor, canMoveNoteToFolder, filterNotesByTags } from "@/lib/notes";
 import {
   executeSeriesReconciliation,
   prepareBulkEventInserts,
@@ -391,17 +391,9 @@ export function AppShell() {
           setNotesSearchQuery("");
           setSelectedNoteId(pendingNote.id);
         }
-        setNotes((prev) => {
-          const activeId = pendingNote?.id ?? selectedNoteIdRef.current;
-          if (!activeId) return incoming;
-          const local = prev.find((note) => note.id === activeId);
-          if (!local) return incoming;
-          return incoming.map((note) =>
-            note.id === activeId
-              ? { ...note, title: local.title, content: local.content }
-              : note,
-          );
-        });
+        setNotes((prev) =>
+          mergeIncomingNotes(prev, incoming, pendingNote?.id ?? selectedNoteIdRef.current),
+        );
       }
     },
     [supabase],
