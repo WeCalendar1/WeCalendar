@@ -129,20 +129,40 @@ export function NoteEditor({
     syncEditorBaseline(editor);
   }, [editor]);
 
-  // Reset local draft only when switching notes.
+  // Reset local draft when switching notes, and sync newer remote edits when idle.
   useEffect(() => {
-    if (lastNoteId.current === noteId) return;
+    if (lastNoteId.current !== noteId) {
+      flushSave();
+      lastNoteId.current = noteId;
+      syncedTitle.current = title;
+      syncedContentKey.current = serializeNoteContent(content);
+      acceptingContentUpdates.current = false;
+      setLocalTitle(title);
+      editor?.commands.setContent((content ?? EMPTY_TIPTAP_DOC) as object, {
+        emitUpdate: false,
+      });
+      if (editor) syncEditorBaseline(editor);
+      return;
+    }
 
-    flushSave();
-    lastNoteId.current = noteId;
-    syncedTitle.current = title;
-    syncedContentKey.current = serializeNoteContent(content);
-    acceptingContentUpdates.current = false;
-    setLocalTitle(title);
-    editor?.commands.setContent((content ?? EMPTY_TIPTAP_DOC) as object, {
-      emitUpdate: false,
-    });
-    if (editor) syncEditorBaseline(editor);
+    if (saveTimer.current !== null || Object.keys(pendingSave.current).length > 0) {
+      return;
+    }
+
+    if (title !== syncedTitle.current) {
+      syncedTitle.current = title;
+      setLocalTitle(title);
+    }
+
+    const incomingContentKey = serializeNoteContent(content);
+    if (editor && incomingContentKey !== syncedContentKey.current) {
+      syncedContentKey.current = incomingContentKey;
+      acceptingContentUpdates.current = false;
+      editor.commands.setContent((content ?? EMPTY_TIPTAP_DOC) as object, {
+        emitUpdate: false,
+      });
+      syncEditorBaseline(editor);
+    }
   }, [noteId, title, content, editor]);
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 export type CalendarMode = "day" | "week" | "month" | "year";
-export type ScreenView = "calendar" | "notes" | "map";
+export type ScreenView = "calendar" | "notes" | "lists" | "map";
 
 const WEEKDAYS_SUN = {
   short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
